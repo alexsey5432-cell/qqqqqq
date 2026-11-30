@@ -25,3 +25,5 @@ jobs:
             post18_target.txt
 
 # Trigger complete far-target disassembly update.
+
+# Trigger Intel handler and callback reachability trace.
