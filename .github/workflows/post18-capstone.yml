@@ -17,7 +17,6 @@ jobs:
         run: |
           python tools/post18_trace.py | tee post18_trace.txt
           python tools/post18_target.py | tee post18_target.txt
-            xref_8589.txt
           python tools/xref_8589.py | tee xref_8589.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -25,7 +24,4 @@ jobs:
           path: |
             post18_trace.txt
             post18_target.txt
-
-# Trigger complete far-target disassembly update.
-
-# Trigger Intel handler and callback reachability trace.
+            xref_8589.txt
