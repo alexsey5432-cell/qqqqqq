@@ -1,0 +1,66 @@
+name: AFU892 offline BIOS checksum check
+
+on:
+  push:
+    branches:
+      - afu892-validation
+  workflow_dispatch:
+
+jobs:
+  afu892-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout candidate BIOS and AFU892
+        uses: actions/checkout@v4
+
+      - name: Install DOSBox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dosbox xvfb
+
+      - name: Run AwardBIOS Flash Utility checksum-only mode
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test -f AFU892.EXE
+          test -f 669F1P63_WOLFDALE_D.BIN
+          mkdir -p "$RUNNER_TEMP/afu-drive"
+          cp AFU892.EXE "$RUNNER_TEMP/afu-drive/AFU892.EXE"
+          cp 669F1P63_WOLFDALE_D.BIN "$RUNNER_TEMP/afu-drive/D.BIN"
+          cd "$RUNNER_TEMP/afu-drive"
+          # /PN explicitly disables flash programming; /SN disables BIOS backup.
+          # /CKS asks AWDFLASH to display the candidate image checksum.
+          timeout 45s xvfb-run -a dosbox \
+            -c "mount c $RUNNER_TEMP/afu-drive" \
+            -c "c:" \
+            -c "AFU892.EXE D.BIN /pn /sn /cks > AFU892.TXT" \
+            -c "exit" || true
+          echo "===== AFU892 output ====="
+          if test -f AFU892.TXT; then
+            cat AFU892.TXT
+          else
+            echo "AFU892 did not create its DOS output log."
+          fi
+          echo "===== independent host checks ====="
+          sha256sum D.BIN
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path("D.BIN")
+          b=p.read_bytes()
+          print("size:", len(b))
+          print("AWDFLASH checksum byte:", f"{b[0x6BFFE]:02X}")
+          print("AWDFLASH calculated sum:", f"{sum(b[:0x6BFFE]) & 0xFF:02X}")
+          print("early module stored checksum:", f"{b[0x6BD55]:02X}")
+          print("early module calculated sum:", f"{sum(b[0x66000:0x6BD55]) & 0xFF:02X}")
+          print("sha256:", hashlib.sha256(b).hexdigest())
+          PY
+
+      - name: Upload AFU892 log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: afu892-offline-check
+          path: ${{ runner.temp }}/afu-drive/AFU892.TXT
+          if-no-files-found: warn
