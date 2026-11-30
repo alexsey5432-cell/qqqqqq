@@ -27,3 +27,5 @@ jobs:
             post18_target.txt
             xref_8589.txt
             chain_8589.txt
+
+# Trigger AP-entrypoint trace around B55B.
