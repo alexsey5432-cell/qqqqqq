@@ -19,6 +19,7 @@ jobs:
           python tools/post18_target.py | tee post18_target.txt
           python tools/xref_8589.py | tee xref_8589.txt
           python tools/chain_8589.py | tee chain_8589.txt
+          python tools/ap_chain2.py | tee ap_chain2.txt
           python tools/inspect_lh5_api.py | tee lh5_api.txt
           python tools/scan_all_lha_xrefs.py | tee all_lha_xrefs.txt
           python tools/scan_lpg_module.py | tee lpg_scan.txt
@@ -30,6 +31,7 @@ jobs:
             post18_target.txt
             xref_8589.txt
             chain_8589.txt
+            ap_chain2.txt
             lh5_api.txt
             all_lha_xrefs.txt
             lpg_scan.txt
