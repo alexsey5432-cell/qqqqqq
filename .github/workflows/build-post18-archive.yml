@@ -1,0 +1,33 @@
+name: Build POST18 research archive
+on:
+  push:
+    branches:
+      - post18-research
+  workflow_dispatch:
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: post18-research
+      - name: Assemble archive with checksums
+        run: |
+          set -euo pipefail
+          ROOT="Foxconn_945G7MD_POST18_Research"
+          mkdir -p "package/$ROOT"
+          git archive HEAD | tar -x -C "package/$ROOT"
+          cd "package/$ROOT"
+          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          cd ..
+          zip -qr "../$ROOT.zip" "$ROOT"
+          cd ..
+          sha256sum "$ROOT.zip" | tee "$ROOT.zip.sha256"
+          unzip -t "$ROOT.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foxconn-945g7md-post18-research-archive
+          path: |
+            Foxconn_945G7MD_POST18_Research.zip
+            Foxconn_945G7MD_POST18_Research.zip.sha256
+          retention-days: 90
