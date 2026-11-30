@@ -36,17 +36,22 @@ for i, e in enumerate(entries):
           f"rom_off={e['off']:#x} packed={e['psz']:#x} unpacked={len(data):#x} "
           f"crc={'OK' if ok else 'BAD'} sha256={hashlib.sha256(data).hexdigest()}")
 
-print("\n=== Candidate code windows at module-relative 0x4E80..0x4F40 ===")
+print("\n=== Candidate code windows in modules ===")
 for i, (e, data) in enumerate(modules):
     if len(data) <= 0x4EF2:
         continue
     print(f"\n--- MODULE {i:02d} {e['name']} len={len(data):#x} ---")
-    lo, hi = max(0, 0x4E80), min(len(data), 0x4F40)
-    for off in range(lo, hi, 16):
-        print(f"{off:05X}: {data[off:off+16].hex(' ')}")
-    print("DISASSEMBLY (linear 16-bit, candidate only):")
-    for ins in md.disasm(data[lo:hi], lo):
-        print(f"  {ins.address:05X}: {ins.bytes.hex(' '):30s} {ins.mnemonic:8s} {ins.op_str}")
+    ranges = [(0x4DC0, 0x4E60), (0x4E80, 0x4F50), (0x4F40, 0x4FA0), (0x4FA0, 0x50A0)]
+    for lo, hi in ranges:
+        if len(data) <= lo:
+            continue
+        hi = min(len(data), hi)
+        print(f"WINDOW {lo:05X}..{hi:05X}")
+        for off in range(lo, hi, 16):
+            print(f"{off:05X}: {data[off:off+16].hex(' ')}")
+        print("DISASSEMBLY (linear 16-bit, candidate only):")
+        for ins in md.disasm(data[lo:hi], lo):
+            print(f"  {ins.address:05X}: {ins.bytes.hex(' '):30s} {ins.mnemonic:8s} {ins.op_str}")
 
 print("\n=== Far-call / far-jump references to 1000:4ED5 and 1000:4EF2 ===")
 for e, data in modules:
