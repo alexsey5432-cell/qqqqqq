@@ -1,0 +1,21 @@
+name: AP startup isolated trace
+on:
+  push:
+    branches:
+      - post18-research
+  workflow_dispatch:
+jobs:
+  ap-trace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install capstone
+      - name: Trace AP/BSP paths
+        run: python tools/ap_chain2.py > ap_chain2.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ap-chain-static-trace
+          path: ap_chain2.txt
