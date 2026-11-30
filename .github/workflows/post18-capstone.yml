@@ -31,3 +31,5 @@ jobs:
 # Trigger AP-entrypoint trace around B55B.
 
 # Trigger AP startup routine disassembly update.
+
+# Trigger BSP startup entry/caller trace.
