@@ -22,6 +22,7 @@ jobs:
           python tools/ap_chain2.py | tee ap_chain2.txt
           python tools/inspect_lh5_api.py | tee lh5_api.txt
           python tools/scan_all_lha_xrefs.py | tee all_lha_xrefs.txt
+          python tools/trace_1000.py | tee trace_1000.txt
           python tools/scan_lpg_module.py | tee lpg_scan.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -34,6 +35,7 @@ jobs:
             ap_chain2.txt
             lh5_api.txt
             all_lha_xrefs.txt
+            trace_1000.txt
             lpg_scan.txt
 
 # Trigger AP-entrypoint trace around B55B.
