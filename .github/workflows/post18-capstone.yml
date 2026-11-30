@@ -43,3 +43,5 @@ jobs:
 # Inspect decoder API before scanning compressed modules.
 
 # Trigger broader BSP startup entry scan.
+
+# Trigger AP continuation and BSP barrier trace.
