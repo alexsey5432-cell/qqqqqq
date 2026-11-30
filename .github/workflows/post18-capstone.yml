@@ -23,3 +23,5 @@ jobs:
           path: |
             post18_trace.txt
             post18_target.txt
+
+# Trigger complete far-target disassembly update.
