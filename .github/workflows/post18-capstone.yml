@@ -18,6 +18,7 @@ jobs:
           python tools/post18_trace.py | tee post18_trace.txt
           python tools/post18_target.py | tee post18_target.txt
           python tools/xref_8589.py | tee xref_8589.txt
+          python tools/chain_8589.py | tee chain_8589.txt
       - uses: actions/upload-artifact@v4
         with:
           name: post18-static-trace
@@ -25,3 +26,4 @@ jobs:
             post18_trace.txt
             post18_target.txt
             xref_8589.txt
+            chain_8589.txt
