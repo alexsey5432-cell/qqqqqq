@@ -14,7 +14,7 @@ jobs:
           python-version: '3.12'
       - run: pip install capstone
       - name: Trace AP/BSP paths
-        run: python tools/ap_chain2.py > ap_chain2.txt
+        run: python tools/ap_chain2.py | tee ap_chain2.txt
       - uses: actions/upload-artifact@v4
         with:
           name: ap-chain-static-trace
