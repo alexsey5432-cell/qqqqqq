@@ -19,3 +19,5 @@ jobs:
         with:
           name: post18-static-trace
           path: post18_trace.txt
+
+# Trigger refreshed trace after adding POST18 table analysis.
