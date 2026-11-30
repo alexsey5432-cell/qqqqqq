@@ -14,12 +14,12 @@ jobs:
           python-version: '3.12'
       - run: pip install capstone
       - name: Trace POST and CPU paths
-        run: python tools/post18_trace.py | tee post18_trace.txt
+        run: |
+          python tools/post18_trace.py | tee post18_trace.txt
           python tools/post18_target.py | tee post18_target.txt
       - uses: actions/upload-artifact@v4
         with:
           name: post18-static-trace
-          path: post18_trace.txt
-          path: post18_target.txt
-
-# Trigger refreshed trace after adding POST18 table analysis.
+          path: |
+            post18_trace.txt
+            post18_target.txt
