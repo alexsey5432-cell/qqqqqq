@@ -19,3 +19,5 @@ jobs:
         with:
           name: ap-chain-static-trace
           path: ap_chain2.txt
+
+# Trigger AP finalizer and return-path trace.
