@@ -41,3 +41,5 @@ jobs:
 # Trigger BSP startup entry/caller trace.
 
 # Inspect decoder API before scanning compressed modules.
+
+# Trigger broader BSP startup entry scan.
