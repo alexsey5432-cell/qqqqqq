@@ -315,3 +315,9 @@ MSR `0x1A0` — `IA32_MISC_ENABLE` — документирован в Core 2 fa
 ### 7. Исправление адресного сегмента в предыдущем тексте
 
 Код основного распакованного модуля адресуется через сегмент `E000`; например, правильные адреса — `E000:2388`, `E000:45BA`, `E000:8155`, `E000:8589`. Сегмент `F000` относится к отдельным дальним переходам, включая `F000:EC30`. Старое обозначение `F000:2388`/ `F000:45BA` было неверным.
+
+
+### Документационные источники Intel
+- [Intel SDM Volume 4 — Model-Specific Registers, December 2022](https://cdrdv2-public.intel.com/671098/335592-sdm-vol-4.pdf): раздел 2.2 и Table 2-3 (Core 2 / Enhanced Intel Core, включая CPUID 06_17H); поиск E2H показывает его в таблицах Silvermont/Airmont, не в Table 2-3 Core 2.
+- [Intel SDM — RDMSR](https://intel.github.io/SDM/instruction/RDMSR.html): зарезервированный или не реализованный индекс MSR в ECX вызывает #GP(0).
+- [Intel SDM — WRMSR](https://intel.github.io/SDM/instruction/WRMSR.html): reserved/unimplemented MSR и запись запрещённых битов также вызывают #GP(0).
