@@ -1,0 +1,44 @@
+name: Temporary H81 DSDT disassembly
+on:
+  push:
+    branches:
+      - tmp-get-iasl-20261231
+    paths:
+      - .github/workflows/temporary-disassemble-h81.yml
+permissions:
+  contents: write
+jobs:
+  disassemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: tmp-get-iasl-20261231
+          persist-credentials: true
+      - name: Reassemble, verify and disassemble DSDT
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part0 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part1 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part2 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part3 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part4 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part5 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part6 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part7 | base64 -d | xz -d > H81PBC21.30B_DSDT.aml
+          echo "db8418e9c641eea5c70d17fe9827a9b3a8963fdc0d2355f0c953788664aaf281  H81PBC21.30B_DSDT.aml" | sha256sum -c -
+          ./tmp-tools/iasl-linux-x64 -d H81PBC21.30B_DSDT.aml
+          test -s H81PBC21.30B_DSDT.dsl
+      - name: Save disassembly
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p tmp-output
+          mv H81PBC21.30B_DSDT.dsl tmp-output/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tmp-output/H81PBC21.30B_DSDT.dsl
+          git commit -m "Temporary H81 DSDT ASL disassembly"
+          git push origin HEAD:tmp-get-iasl-20261231
