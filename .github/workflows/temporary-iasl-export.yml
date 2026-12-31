@@ -11,22 +11,28 @@ jobs:
   export:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: tmp-get-iasl-20261231
+          persist-credentials: true
       - name: Download and verify official ACPICA iasl
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/iasl-export
-          curl -fL --retry 3 "https://github.com/open-acpica/acpica/releases/download/20261217/iasl" -o /tmp/iasl-export/iasl
-          chmod +x /tmp/iasl-export/iasl
-          echo "549c9cea031e14f0d0ab7d3e45f37c9753165e5456e628aa000aa146dbaad7e3  /tmp/iasl-export/iasl" | sha256sum -c -
-          /tmp/iasl-export/iasl -v
+          curl -fL --retry 3 "https://github.com/open-acpica/acpica/releases/download/20261217/iasl" -o iasl-linux-x64
+          chmod +x iasl-linux-x64
+          echo "549c9cea031e14f0d0ab7d3e45f37c9753165e5456e628aa000aa146dbaad7e3  iasl-linux-x64" | sha256sum -c -
+          ./iasl-linux-x64 -v
       - name: Publish verified binary on temporary branch
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BRANCH: tmp-get-iasl-20261231
         shell: bash
         run: |
           set -euo pipefail
-          CONTENT="$(base64 -w0 /tmp/iasl-export/iasl)"
-          jq -n --arg message "Temporary iasl binary for local ACPI patch work" --arg content "$CONTENT" --arg branch "$BRANCH" '{message:$message,content:$content,branch:$branch}' > /tmp/iasl-export/body.json
-          curl -fsS -X PUT             -H "Authorization: Bearer $GH_TOKEN"             -H "Accept: application/vnd.github+json"             -H "X-GitHub-Api-Version: 2022-11-28"             --data-binary @/tmp/iasl-export/body.json             "https://api.github.com/repos/alexsey5432-cell/qqqqqq/contents/tmp-tools/iasl-linux-x64"             | jq '{path:.content.path,sha:.content.sha,commit:.commit.sha}'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p tmp-tools
+          mv iasl-linux-x64 tmp-tools/iasl-linux-x64
+          git add tmp-tools/iasl-linux-x64
+          git commit -m "Temporary verified ACPICA iasl tool"
+          git push origin HEAD:$BRANCH
