@@ -36,3 +36,10 @@ jobs:
           git add tmp-tools/iasl-linux-x64
           git commit -m "Temporary verified ACPICA iasl tool"
           git push origin HEAD:$BRANCH
+
+      - name: Upload verified iasl
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-iasl-linux-x64
+          path: tmp-tools/iasl-linux-x64
+          if-no-files-found: error
