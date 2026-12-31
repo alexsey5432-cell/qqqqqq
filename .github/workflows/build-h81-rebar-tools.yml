@@ -22,6 +22,7 @@ jobs:
       - name: Build AmiBoardInfoTool
         run: |
           git clone --depth 1 https://github.com/xCuri0/AmiBoardInfoTool.git
+          sed -i 's/{ 0, 0, 0, 0, Decode64Bits, 0 }/{ 0, 0, 0, 0, Decode64Bits, (_DecodeType)0 }/' AmiBoardInfoTool/AmiBoardInfoTool.cpp
           cmake -S AmiBoardInfoTool -B AmiBoardInfoTool/build -DCMAKE_BUILD_TYPE=Release
           cmake --build AmiBoardInfoTool/build --parallel 2
           find AmiBoardInfoTool/build -type f -name AmiBoardInfoTool -print -quit | grep .
