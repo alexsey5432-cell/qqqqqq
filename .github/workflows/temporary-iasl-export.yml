@@ -1,0 +1,32 @@
+name: Temporary iasl binary export
+on:
+  push:
+    branches:
+      - tmp-get-iasl-20261231
+    paths:
+      - .github/workflows/temporary-iasl-export.yml
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and verify official ACPICA iasl
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/iasl-export
+          curl -fL --retry 3 "https://github.com/open-acpica/acpica/releases/download/20261217/iasl" -o /tmp/iasl-export/iasl
+          chmod +x /tmp/iasl-export/iasl
+          echo "454d72a8577dc207c2967e2580e45cb44af186025b4cb5f2ffb5fc6ef4340c9d  /tmp/iasl-export/iasl" | sha256sum -c -
+          /tmp/iasl-export/iasl -v
+      - name: Publish verified binary on temporary branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: tmp-get-iasl-20261231
+        shell: bash
+        run: |
+          set -euo pipefail
+          CONTENT="$(base64 -w0 /tmp/iasl-export/iasl)"
+          jq -n --arg message "Temporary iasl binary for local ACPI patch work" --arg content "$CONTENT" --arg branch "$BRANCH" '{message:$message,content:$content,branch:$branch}' > /tmp/iasl-export/body.json
+          curl -fsS -X PUT             -H "Authorization: Bearer $GH_TOKEN"             -H "Accept: application/vnd.github+json"             -H "X-GitHub-Api-Version: 2022-11-28"             --data-binary @/tmp/iasl-export/body.json             "https://api.github.com/repos/alexsey5432-cell/qqqqqq/contents/tmp-tools/iasl-linux-x64"             | jq '{path:.content.path,sha:.content.sha,commit:.commit.sha}'
