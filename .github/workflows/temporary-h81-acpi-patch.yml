@@ -38,13 +38,13 @@ jobs:
           # Insert the 64-bit PCI host-bridge window descriptor after the final
           # below-4G DWordMemory resource (_Y0E) in PCI0.BUF0.
           pat = re.compile(
-              r'(DWordMemory \\(ResourceProducer, PosDecode, MinFixed, MaxFixed, Cacheable, ReadWrite,\\n'
+              r'(DWordMemory \(ResourceProducer, PosDecode, MinFixed, MaxFixed, Cacheable, ReadWrite,\n'
               r'\\s+0x00000000,\\s+// Granularity\\n'
               r'\\s+0x00000000,\\s+// Range Minimum\\n'
               r'\\s+0xFEAFFFFF,\\s+// Range Maximum\\n'
               r'\\s+0x00000000,\\s+// Translation Offset\\n'
               r'\\s+0xFEB00000,\\s+// Length\\n'
-              r'\\s+,, _Y0E, AddressRangeMemory, TypeStatic\\))'
+              r'\\s+,, _Y0E, AddressRangeMemory, TypeStatic\))'
           )
           replacement = r'''\\1
                   QWordMemory (ResourceProducer, PosDecode, MinFixed, MaxFixed, Cacheable, ReadWrite,
@@ -66,8 +66,8 @@ jobs:
                   Return (BUF0) /* \\_SB_.PCI0.BUF0 */'''
           # Match indentation-independent lines, retaining the original block.
           anchor = re.compile(
-              r'(CreateDWordField \\(BUF0, \\_SB\\.PCI0\\._Y0E\\._MIN, M1MN\\).*?'
-              r'M1LN = \\((M1MX - M1MN\\) \\+ One\\)\\n)(\\s*Return \\(BUF0\\))',
+              r'(CreateDWordField \(BUF0, \\_SB\\.PCI0\\._Y0E\\._MIN, M1MN\).*?'
+              r'M1LN = \((M1MX - M1MN\) \+ One\)\n)(\\s*Return \\(BUF0\\))',
               re.S
           )
           addition = '''                CreateQWordField (BUF0, \\_SB.PCI0._YAF._LEN, M2LN)  // _LEN: Length
