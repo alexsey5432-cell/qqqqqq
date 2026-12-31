@@ -1,0 +1,127 @@
+name: Temporary H81 ACPI Above4G patch
+on:
+  push:
+    branches:
+      - tmp-get-iasl-20261231
+    paths:
+      - .github/workflows/temporary-h81-acpi-patch.yml
+permissions:
+  contents: write
+jobs:
+  patch-dsdt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: tmp-get-iasl-20261231
+          persist-credentials: true
+      - name: Reassemble, disassemble, patch and compile DSDT
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part0 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part1 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part2 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part3 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part4 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part5 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part6 \
+            tmp-input/H81PBC21.30B_DSDT.xz.b64.part7 | base64 -d | xz -d > DSDT.aml
+          echo "db8418e9c641eea5c70d17fe9827a9b3a8963fdc0d2355f0c953788664aaf281  DSDT.aml" | sha256sum -c -
+          ./tmp-tools/iasl-linux-x64 -d DSDT.aml
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("DSDT.dsl")
+          s=p.read_text()
+          # Insert the 64-bit PCI host-bridge window descriptor after the final
+          # below-4G DWordMemory resource (_Y0E) in PCI0.BUF0.
+          pat = re.compile(
+              r'(DWordMemory \\(ResourceProducer, PosDecode, MinFixed, MaxFixed, Cacheable, ReadWrite,\\n'
+              r'\\s+0x00000000,\\s+// Granularity\\n'
+              r'\\s+0x00000000,\\s+// Range Minimum\\n'
+              r'\\s+0xFEAFFFFF,\\s+// Range Maximum\\n'
+              r'\\s+0x00000000,\\s+// Translation Offset\\n'
+              r'\\s+0xFEB00000,\\s+// Length\\n'
+              r'\\s+,, _Y0E, AddressRangeMemory, TypeStatic\\))'
+          )
+          replacement = r'''\\1
+                  QWordMemory (ResourceProducer, PosDecode, MinFixed, MaxFixed, Cacheable, ReadWrite,
+                      0x0000000000000000, // Granularity
+                      0x0000000000010000, // Range Minimum
+                      0x000000000001FFFF, // Range Maximum
+                      0x0000000000000000, // Translation Offset
+                      0x0000000000010000, // Length
+                      ,, _YAF, AddressRangeMemory, TypeStatic)'''
+          s,n=pat.subn(replacement,s,count=1)
+          if n != 1:
+              raise SystemExit(f"QWordMemory anchor match count={n}")
+          # Set up dynamic 64-bit minimum/maximum/length in PCI0._CRS.
+          old = '''                CreateDWordField (BUF0, \\_SB.PCI0._Y0E._MIN, M1MN)  // _MIN: Minimum Base Address
+                  CreateDWordField (BUF0, \\_SB.PCI0._Y0E._MAX, M1MX)  // _MAX: Maximum Base Address
+                  CreateDWordField (BUF0, \\_SB.PCI0._Y0E._LEN, M1LN)  // _LEN: Length
+                  M1MN = (TLUD << 0x14)
+                  M1LN = ((M1MX - M1MN) + One)
+                  Return (BUF0) /* \\_SB_.PCI0.BUF0 */'''
+          # Match indentation-independent lines, retaining the original block.
+          anchor = re.compile(
+              r'(CreateDWordField \\(BUF0, \\_SB\\.PCI0\\._Y0E\\._MIN, M1MN\\).*?'
+              r'M1LN = \\((M1MX - M1MN\\) \\+ One\\)\\n)(\\s*Return \\(BUF0\\))',
+              re.S
+          )
+          addition = '''                CreateQWordField (BUF0, \\_SB.PCI0._YAF._LEN, M2LN)  // _LEN: Length
+                  CreateQWordField (BUF0, \\_SB.PCI0._YAF._MIN, M2MN)  // _MIN: Minimum Base Address
+                  CreateQWordField (BUF0, \\_SB.PCI0._YAF._MAX, M2MX)  // _MAX: Maximum Base Address
+                  M2MX = (0x8000000000 - One)
+                  If ((TUUD >= 0x1000))
+                  {
+                      M2MN = (TUUD << 0x14)
+                  }
+                  Else
+                  {
+                      M2MN = 0x100000000
+                  }
+
+                  M2LN = ((M2MX - M2MN) + One)
+          '''
+          s,n=anchor.subn(lambda m:m.group(1)+addition+m.group(2),s,count=1)
+          if n != 1:
+              raise SystemExit(f"PCI0._CRS M1 patch anchor match count={n}")
+          if "_YAF._LEN, M2LN" not in s or "0x8000000000 - One" not in s:
+              raise SystemExit("Expected M2 AML code not present after patch")
+          p=Path("DSDTMod.dsl")
+          p.write_text(s)
+          PY
+          ./tmp-tools/iasl-linux-x64 -ve DSDTMod.dsl
+          test -s DSDTMod.aml
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct, hashlib
+          d=Path("DSDTMod.aml").read_bytes()
+          if d[:4] != b'DSDT': raise SystemExit("compiled output not DSDT")
+          declared=struct.unpack_from("<I",d,4)[0]
+          if declared != len(d): raise SystemExit(f"length mismatch {declared} != {len(d)}")
+          if sum(d) & 0xFF: raise SystemExit("ACPI checksum invalid")
+          if len(d) <= 0xA444: raise SystemExit("patched DSDT did not grow; unexpected")
+          if len(d) > 0xA444 + 0x64C: raise SystemExit("DSDT exceeds available .data section slack")
+          Path("tmp-output/H81PBC21.30B_DSDTMod.aml.xz.b64").parent.mkdir(exist_ok=True,parents=True)
+          import lzma, base64
+          enc=base64.b64encode(lzma.compress(d,preset=9)).decode()
+          out=Path("tmp-output/H81PBC21.30B_DSDTMod.aml.xz.b64")
+          out.write_text("\\n".join(enc[i:i+2000] for i in range(0,len(enc),2000))+"\\n")
+          print("PATCHED_DSDT_SIZE",len(d))
+          print("PATCHED_DSDT_SHA256",hashlib.sha256(d).hexdigest())
+          print("COMPRESSED_B64_LEN",len(enc))
+          print("AML_CHECKSUM",sum(d)&0xFF)
+          PY
+      - name: Commit patched DSDT and ASL source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp DSDTMod.dsl tmp-output/H81PBC21.30B_DSDTMod.dsl
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tmp-output/H81PBC21.30B_DSDTMod.aml.xz.b64 tmp-output/H81PBC21.30B_DSDTMod.dsl
+          git commit -m "Temporary compiled H81 DSDT with 64-bit PCI MMIO window"
+          git push origin HEAD:tmp-get-iasl-20261231
