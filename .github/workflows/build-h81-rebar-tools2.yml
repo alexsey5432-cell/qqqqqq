@@ -15,13 +15,16 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ libdistorm3-dev acpica-tools
+          sudo apt-get install -y cmake g++ make acpica-tools
 
-      - name: Build AmiBoardInfoTool
+      - name: Build static diStorm and AmiBoardInfoTool
         run: |
+          git clone --depth 1 https://github.com/gdabah/distorm.git distorm
+          make -C distorm/make/linux
+          test -s distorm/distorm3.a
           git clone --depth 1 https://github.com/xCuri0/AmiBoardInfoTool.git
           sed -i 's/{ 0, 0, 0, 0, Decode64Bits, 0 }/{ 0, 0, 0, 0, Decode64Bits, (_DecodeType)0 }/' AmiBoardInfoTool/AmiBoardInfoTool.cpp
-          cmake -S AmiBoardInfoTool -B AmiBoardInfoTool/build -DCMAKE_BUILD_TYPE=Release
+          cmake -S AmiBoardInfoTool -B AmiBoardInfoTool/build -DCMAKE_BUILD_TYPE=Release -DDISTORMLIB="$PWD/distorm/distorm3.a" -DDISTORMH="$PWD/distorm/include"
           cmake --build AmiBoardInfoTool/build --parallel 2
           find AmiBoardInfoTool/build -type f -name AmiBoardInfoTool -print -quit | grep .
 
