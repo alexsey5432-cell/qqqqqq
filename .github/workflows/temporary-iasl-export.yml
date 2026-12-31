@@ -18,7 +18,7 @@ jobs:
           mkdir -p /tmp/iasl-export
           curl -fL --retry 3 "https://github.com/open-acpica/acpica/releases/download/20261217/iasl" -o /tmp/iasl-export/iasl
           chmod +x /tmp/iasl-export/iasl
-          echo "454d72a8577dc207c2967e2580e45cb44af186025b4cb5f2ffb5fc6ef4340c9d  /tmp/iasl-export/iasl" | sha256sum -c -
+          echo "549c9cea031e14f0d0ab7d3e45f37c9753165e5456e628aa000aa146dbaad7e3  /tmp/iasl-export/iasl" | sha256sum -c -
           /tmp/iasl-export/iasl -v
       - name: Publish verified binary on temporary branch
         env:
