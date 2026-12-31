@@ -1,0 +1,46 @@
+name: Build H81 ReBAR tooling
+
+on:
+  push:
+    branches:
+      - tmp-build-h81-rebar-tools-20261231
+    paths:
+      - .github/workflows/build-h81-rebar-tools.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libdistorm3-dev acpica-tools
+
+      - name: Build AmiBoardInfoTool
+        run: |
+          git clone --depth 1 https://github.com/xCuri0/AmiBoardInfoTool.git
+          cmake -S AmiBoardInfoTool -B AmiBoardInfoTool/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build AmiBoardInfoTool/build --parallel 2
+          find AmiBoardInfoTool/build -type f -name AmiBoardInfoTool -print -quit | grep .
+
+      - name: Collect and verify tools
+        run: |
+          mkdir -p h81-tools
+          cp "$(find AmiBoardInfoTool/build -type f -name AmiBoardInfoTool -print -quit)" h81-tools/AmiBoardInfoTool
+          cp "$(command -v iasl)" h81-tools/iasl
+          chmod +x h81-tools/AmiBoardInfoTool h81-tools/iasl
+          h81-tools/iasl -v
+          ldd h81-tools/AmiBoardInfoTool || true
+          file h81-tools/AmiBoardInfoTool h81-tools/iasl
+          sha256sum h81-tools/* > h81-tools/SHA256SUMS.txt
+
+      - name: Upload H81 tools
+        uses: actions/upload-artifact@v4
+        with:
+          name: h81-rebar-tools
+          path: h81-tools/
+          if-no-files-found: error
+          retention-days: 7
